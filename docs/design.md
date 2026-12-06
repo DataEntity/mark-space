@@ -2,7 +2,7 @@
 
 在線 Markdown 編輯器。本文只記錄目前已確定的決策，以及對齊現有專案骨架後的實作預設。第一階段只做單人、單文件、本機保存。
 
-狀態：可依此實作。第一步（`Document`、`DocumentStore`、`LocalStorageRepository`、掛載後還原）與第二步（預覽管道）已完成。CodeMirror 尚未開始。
+狀態：可依此實作。文件、本機還原、預覽管道，以及 CodeMirror 與即時預覽已接上。工具列與三種版面尚未開始。
 
 ## 已確定的決策
 
@@ -89,7 +89,8 @@ type Document = {
 
 - CodeMirror 6 是正文的編輯表面。工具列與快捷鍵透過編輯器 transaction 修改選區，不另維護一份平行字串。
 - `DocumentStore.body` 與編輯器內容保持同一份文字。store 是自動保存與預覽的來源。
-- 版面狀態（只編輯 / 分割 / 只預覽）只影響顯示，不影響文件內容。
+- 還原完成前若正文已有內容，保留記憶體裡的那份，不用讀到的文件覆蓋。
+- 版面狀態（只編輯 / 分割 / 只預覽）只影響顯示，不影響文件內容。預設分割先接上；切換留到工具列那一步。
 
 ## 預覽與安全
 
@@ -104,7 +105,7 @@ remark-parse → remark-gfm → remark-rehype → rehype-sanitize → rehype-str
 - 連結的 `href` 只允許 `http`、`https`、`mailto`。
 - 圖片的 `src` 只允許 `http`、`https`。
 - `rehype-sanitize` 會放行沒有協定的相對網址，以及 `//` 開頭的位址。`rehype-stringify` 之前移除不符合上兩條的 `href` 與 `src`。
-- 預覽容器使用 Tailwind Typography（`@tailwindcss/typography`）的 `prose`。外框樣式不寫進預覽 HTML。套件已安裝；容器在預覽接到畫面上時使用。
+- 預覽容器使用 Tailwind Typography（`@tailwindcss/typography`）的 `prose`。外框樣式不寫進預覽 HTML。
 
 ## 持久化
 

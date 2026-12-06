@@ -13,18 +13,18 @@
 
 ## 現況
 
-第一步與第二步已完成：文件模型、本機儲存、掛載後還原，以及預覽管道。畫面還沒呼叫預覽。CodeMirror、工具列、匯入下載還沒做。
+文件模型、本機還原、預覽管道，以及 CodeMirror 分割畫面已接上。左欄編輯、右欄即時預覽。工具列、三種版面切換、自動保存、匯入下載還沒做。
 
 - `app/page.tsx` 是 Server Component，只掛 `editor/editor-host.tsx`。Next.js 16 不允許在 Server Component 裡設定 `ssr: false`，所以這個 Client Component 再用 `next/dynamic` 載入 `editor/editor.tsx`。
-- 第一次渲染是空文件，標題為 `未命名`。掛載後才讀 `markspace:document:v1`。
-- 依賴是 `next@16.5.0`、`react@19.3.1`、`react-dom@19.3.1`、`tailwindcss@4.3.3`，以及 `unified`、`remark-parse`、`remark-gfm`、`remark-rehype`、`rehype-sanitize`、`rehype-stringify`。devDependency 有 `vitest` 與 `@tailwindcss/typography`。CodeMirror 還沒安裝。
+- 第一次渲染是空文件。掛載後才讀 `markspace:document:v1`。若那時正文已經有內容，不覆蓋。
+- 依賴包含 `codemirror`、`@codemirror/lang-markdown`、`@codemirror/theme-one-dark`，以及 remark / rehype / `unified`。devDependency 有 `vitest` 與 `@tailwindcss/typography`。
 - 路徑別名 `@/*` 指向倉庫根目錄。已有 `editor/`、`document/`、`storage/`、`preview/`。
 - 套件管理用 pnpm。指令是 `pnpm dev`、`pnpm lint`、`pnpm test`、`pnpm build`。
 - `app/layout.tsx` 的 `lang` 是 `zh-Hant`，`metadata.title` 是 `MarkSpace`。
 
 ## 下一件工作
 
-按 `docs/design.md` 的實作順序往下做。下一步是 CodeMirror 編輯區，接上 store 與即時預覽。不要在同一步把工具列和匯入下載一起做完。
+按 `docs/design.md` 的實作順序往下做。下一步是工具列指令與三種版面。不要在同一步把自動保存和匯入下載一起做完。
 
 ## 實作時守住這些邊界
 

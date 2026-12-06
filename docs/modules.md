@@ -1,6 +1,6 @@
 # 檔案用途與協作流
 
-本文只描述目前倉庫裡各檔案的分工，以及打開 `/` 時它們怎麼交接。產品決策以 `docs/design.md` 為準。預覽函式已可呼叫，畫面還沒用它。
+本文只描述目前倉庫裡各檔案的分工，以及打開 `/` 時它們怎麼交接。產品決策以 `docs/design.md` 為準。
 
 ## 協作流
 
@@ -16,7 +16,7 @@ app/layout.tsx
                  ├─ storage/local-storage-repository.ts
                  │    ├─ storage/repository.ts
                  │    └─ document/document.ts
-                 └─ preview/render.ts   （尚未呼叫）
+                 └─ preview/render.ts
 ```
 
 打開頁面時的順序：
@@ -24,11 +24,12 @@ app/layout.tsx
 1. `app/layout.tsx` 輸出 `<html lang="zh-Hant">`、字型與 `metadata.title`（`MarkSpace`），再放入子頁面。
 2. `app/page.tsx` 是 Server Component，只渲染 `EditorHost`。
 3. `editor/editor-host.tsx` 是 Client Component。它用 `next/dynamic` 載入 `Editor`，並設定 `ssr: false`。伺服器因此不執行 `editor/editor.tsx`，送出的 HTML 不含正文。
-4. 瀏覽器載入 `Editor`。`useState` 建立一個 `DocumentStore`，初值是 `EMPTY_DOCUMENT`（標題 `未命名`，正文空白）。`useSyncExternalStore` 訂閱它，畫出標題與 `<pre>`。
-5. `useEffect` 在這次繪製之後才建立 `LocalStorageRepository(window.localStorage)`，呼叫 `load()`。
+4. 瀏覽器載入 `Editor`。`useState` 建立一個 `DocumentStore`，初值是 `EMPTY_DOCUMENT`。左欄建立 CodeMirror，右欄用 `renderPreview(body)` 畫預覽。正文是空的時，預覽空白。
+5. 另一個 `useEffect` 在繪製之後才建立 `LocalStorageRepository(window.localStorage)`，呼叫 `load()`。
 6. `load` 讀鍵 `markspace:document:v1`。沒有資料、JSON 無法解析，或欄位不符合 `Document` 時回傳 `null`。
-7. 讀到文件就 `store.replace(loaded)`。回傳 `null` 或讀取拋錯時，`store.replace(createDocument(""))`，只留在記憶體，這一步不寫回 `localStorage`。
-8. `replace` 通知訂閱者，畫面改成那份文件的 `title` 與 `body`。
+7. 若此時正文仍是空的，讀到文件就 `store.replace(loaded)`；沒有文件就 `createDocument("")`。正文已經有內容時不覆蓋。這一步不寫回 `localStorage`。
+8. `replace` 通知 CodeMirror。編輯器內容與 store 的 `body` 不同才寫入編輯器。
+9. 在 CodeMirror 輸入時，`setBody` 更新 store 的正文與標題。預覽跟著這份 `body` 重算。`id` 只在占位文件第一次輸入時產生。`updatedAt` 留到準備寫入時才改。
 
 測試不在這條執行路徑上。Vitest 直接呼叫純函數，並用帶 `getItem` / `setItem` 的記憶體物件代替 `localStorage`。
 
@@ -40,7 +41,7 @@ app/layout.tsx
 | `docs/handoff.md` | 給下一個寫程式的 agent：現況、約束、下一步。 |
 | `docs/modules.md` | 本文件。各檔案的用途，以及執行時的交接。 |
 | `AGENTS.md` | 倉庫規則。`BEGIN:nextjs-agent-*` 區塊由 `next dev` 維護；MarkSpace 一節要求先讀 `handoff.md` 再讀 `design.md`。 |
-| `README.md` | 仍是 `create-next-app` 的說明，不是本專案的接手文件。 |
+| `README.md` | 專案簡述。接手時以 `docs/handoff.md` 與 `docs/design.md` 為準。 |
 
 ## 頁面
 
@@ -55,13 +56,14 @@ app/layout.tsx
 | 檔案 | 用途 |
 | --- | --- |
 | `editor/editor-host.tsx` | Client Component 入口。把 `ssr: false` 放在這裡，因為 Next.js 16 不允許寫在 Server Component 的 `next/dynamic` 上。 |
-| `editor/editor.tsx` | 瀏覽器裡的編輯器殼。持有 `DocumentStore`，掛載後讀儲存，把 `title` 與 `body` 畫出來。還沒有 CodeMirror、預覽畫面、工具列。 |
+| `editor/editor.tsx` | 左右分割。左欄是 CodeMirror，右欄是預覽。持有 `DocumentStore`，掛載後讀儲存。還沒有工具列與版面切換。 |
 
-`editor.tsx` 裡三個掛鉤的分工：
+`editor.tsx` 裡的分工：
 
 - `useState` 在這個元件的生命週期內只建立一次 store。
-- `useSyncExternalStore` 把 store 接到渲染。第三個參數是伺服器快照，固定為 `EMPTY_DOCUMENT`。
-- `useEffect` 是唯一碰 `window.localStorage` 的地方。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。`startTransition` 包住這次更新。
+- `useSyncExternalStore` 把 store 接到預覽。第三個參數是伺服器快照，固定為 `EMPTY_DOCUMENT`。
+- 第一個 `useEffect` 是唯一碰 `window.localStorage` 的地方。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。
+- 第二個 `useEffect` 建立 CodeMirror，卸載時 `destroy`。輸入經 `setBody` 寫入 store；store 從外面被 `replace` 時，才把正文寫回編輯器。
 
 ## 文件模型
 
@@ -83,14 +85,14 @@ app/layout.tsx
 
 | 檔案 | 用途 |
 | --- | --- |
-| `preview/render.ts` | `renderPreview(body)`。不讀 `window`，不 import React。 |
+| `preview/render.ts` | `renderPreview(body)`。不讀 `window`，不 import React。編輯器每次繪製用目前的 `body` 呼叫它。 |
 | `preview/render.test.ts` | GFM 標籤、原始 HTML、`javascript:` 連結、非 http(s) 圖片。 |
 
 管道是 `remark-parse` → `remark-gfm` → `remark-rehype`（關閉原始 HTML）→ `rehype-sanitize` → 移除不符協定的 `href` / `src` → `rehype-stringify`。
 
 `rehype-sanitize` 以預設 schema 為底。這個版本的預設已經包含表格與工作清單的 checkbox。連結協定收成 `http`、`https`、`mailto`。圖片 `src` 維持預設的 `http`、`https`。沒有協定的相對網址與 `//` 開頭的位址在 stringify 之前刪掉。
 
-`app/globals.css` 已載入 `@tailwindcss/typography`。預覽容器之後用 `prose`，這個 class 不寫進 `renderPreview` 的 HTML。
+`app/globals.css` 已載入 `@tailwindcss/typography`。右欄容器使用 `prose`，這個 class 不寫進 `renderPreview` 的 HTML。
 
 ## 儲存
 
