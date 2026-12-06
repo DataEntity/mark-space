@@ -1,5 +1,4 @@
-import type { Schema } from "hast-util-sanitize";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema, type Options } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
@@ -8,7 +7,7 @@ import { unified } from "unified";
 
 const protocols = defaultSchema.protocols ?? {};
 
-const previewSchema: Schema = {
+const previewSchema: Options = {
   ...defaultSchema,
   protocols: {
     ...protocols,
