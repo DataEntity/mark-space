@@ -65,7 +65,7 @@ app/layout.tsx
 
 - `useState` 在這個元件的生命週期內只建立一次 store。
 - `useSyncExternalStore` 把 store 接到預覽。第三個參數是伺服器快照，固定為 `EMPTY_DOCUMENT`。
-- 第一個 `useEffect` 在掛載後 `load`。讀取完成前不自動保存。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。若那時正文已經有內容，不覆蓋。
+- 第一個 `useEffect` 在掛載後 `load`。讀取完成前不自動保存。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。若那時正文已經有內容，不覆蓋。沒有可用存檔時，用 `DEFAULT_BODY` 建立文件。
 - 第二個 `useEffect` 建立 CodeMirror，卸載時 `destroy`。輸入經 `setBody` 寫入 store；store 從外面被 `replace` 時，才把正文寫回編輯器。格式指令走同一個 transaction。
 - 版面是 `edit`、`split` 或 `preview`，預設 `split`。切換不改 `body`。只預覽時格式按鈕停用，編輯器仍留在 DOM，避免銷毀選區與復原紀錄。
 - 讀取完成後，正文與上次成功保存不同就在 500ms 後 `save`。成功才把 `updatedAt` 寫進 store，並顯示已保存。上次成功的正文記在 ref 裡，避免還原後多寫一次。`setItem` 拋錯時維持未保存，正文留在 store。
@@ -76,6 +76,8 @@ app/layout.tsx
 | 檔案 | 用途 |
 | --- | --- |
 | `document/document.ts` | `Document` 型別、空文件、`titleFromBody`、`createDocument`、`isDocument`。沒有 React。 |
+| `document/default-body.ts` | 本機沒有存檔時使用的介紹與使用說明。沒有 React。 |
+| `document/default-body.test.ts` | 這份說明的標題與預覽文字。 |
 | `document/transfer.ts` | `prepareForSave`、`hasUnsavedChanges`、`downloadFilename`、`isMarkdownFile`。沒有 React。 |
 | `document/transfer.test.ts` | 寫入前的文件、未保存判斷、下載檔名、可匯入的檔案。 |
 | `document/store.ts` | `DocumentStore`。保住目前那一份 `Document`，`replace` 時通知訂閱者。 |

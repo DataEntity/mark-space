@@ -16,7 +16,7 @@
 文件模型、本機還原、預覽管道、CodeMirror、工具列、三種版面、自動保存、寫入失敗提示、匯入與下載已接上。預設是左右分割。`docs/design.md` 實作順序裡的五步都已完成。
 
 - `app/page.tsx` 是 Server Component，只掛 `editor/editor-host.tsx`。Next.js 16 不允許在 Server Component 裡設定 `ssr: false`，所以這個 Client Component 再用 `next/dynamic` 載入 `editor/editor.tsx`。
-- 第一次渲染是空文件。掛載後才讀 `markspace:document:v1`。若那時正文已經有內容，不覆蓋。
+- 第一次渲染是空文件。掛載後才讀 `markspace:document:v1`。若那時正文已經有內容，不覆蓋。沒有可用存檔時，填入 `document/default-body.ts` 的介紹與使用說明。
 - 依賴包含 `codemirror`、`@codemirror/lang-markdown`、`@codemirror/theme-one-dark`，以及 remark / rehype / `unified`。devDependency 有 `vitest` 與 `@tailwindcss/typography`。
 - 路徑別名 `@/*` 指向倉庫根目錄。已有 `editor/`、`document/`、`storage/`、`preview/`。
 - 套件管理用 pnpm。指令是 `pnpm dev`、`pnpm lint`、`pnpm test`、`pnpm build`。

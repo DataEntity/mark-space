@@ -5,6 +5,7 @@ import type { StateCommand } from "@codemirror/state";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView, basicSetup } from "codemirror";
 import { startTransition, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DEFAULT_BODY } from "@/document/default-body";
 import { createDocument, EMPTY_DOCUMENT } from "@/document/document";
 import { DocumentStore } from "@/document/store";
 import { downloadFilename, hasUnsavedChanges, isMarkdownFile, prepareForSave } from "@/document/transfer";
@@ -37,7 +38,7 @@ export function Editor() {
             savedBodyRef.current = loaded.body;
             store.replace(loaded);
           } else {
-            store.replace(createDocument(""));
+            store.replace(createDocument(DEFAULT_BODY));
           }
         }
         startTransition(() => {
@@ -48,7 +49,7 @@ export function Editor() {
       .catch(() => {
         if (!active) return;
         startTransition(() => {
-          if (store.getSnapshot().body === "") store.replace(createDocument(""));
+          if (store.getSnapshot().body === "") store.replace(createDocument(DEFAULT_BODY));
           setReady(true);
         });
       });

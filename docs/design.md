@@ -33,6 +33,7 @@
 - 自動保存到 `localStorage`，重新開啟後還原。
 - 匯入與下載 `.md`。
 - 圖片位址只接受 `http` 與 `https`。
+- 本機沒有存檔時，放入一份介紹與使用說明。已有存檔的人不看到這份說明。
 
 第一階段不做：帳號、雲端同步、協作、多文件庫、資料夾、數學式、Mermaid、主題市集、所見即所得、外掛、檔案上傳、獨立的標題編輯欄。
 
@@ -51,7 +52,7 @@ app/page.tsx → editor → document → storage
 
 `preview` 不 import 編輯器。`document` 不 import React。
 
-第一次繪製使用空文件，掛載後再從 `localStorage` 讀回。伺服器輸出的 HTML 與客戶端第一次渲染因此一致。
+第一次繪製使用空文件，掛載後再從 `localStorage` 讀回。伺服器輸出的 HTML 與客戶端第一次渲染因此一致。`load` 回傳 `null` 或讀取失敗，且當時正文仍是空的，才改用內建說明建立文件。
 
 ## 目錄
 
@@ -144,7 +145,7 @@ type DocumentRepository = {
 
 介面使用繁體中文。`app/layout.tsx` 的 `lang` 改為 `zh-Hant`。`metadata.title` 改為 `MarkSpace`。骨架已載入的 Geist 字型繼續沿用。
 
-空狀態的編輯區不放說明長文。沒有正文時，預覽區顯示空白。
+第一次繪製的 `body` 仍是空字串。本機沒有可用的存檔時，掛載後的正文是內建的介紹與使用說明。使用者把正文刪掉之後，不會再把說明填回去；那時預覽區顯示空白。
 
 ## 測試
 
