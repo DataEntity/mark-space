@@ -56,14 +56,18 @@ app/layout.tsx
 | 檔案 | 用途 |
 | --- | --- |
 | `editor/editor-host.tsx` | Client Component 入口。把 `ssr: false` 放在這裡，因為 Next.js 16 不允許寫在 Server Component 的 `next/dynamic` 上。 |
-| `editor/editor.tsx` | 左右分割。左欄是 CodeMirror，右欄是預覽。持有 `DocumentStore`，掛載後讀儲存。還沒有工具列與版面切換。 |
+| `editor/editor.tsx` | 工具列、三種版面、CodeMirror 與預覽。持有 `DocumentStore`，掛載後讀儲存。 |
+| `editor/toolbar.tsx` | 格式按鈕與版面按鈕。版面只切換顯示。 |
+| `editor/commands.ts` | 粗體、斜體、標題、連結、行內程式碼、清單，以及對應快捷鍵。透過 CodeMirror transaction 改選區。 |
+| `editor/commands.test.ts` | 這些指令對選區的文字與游標。 |
 
 `editor.tsx` 裡的分工：
 
 - `useState` 在這個元件的生命週期內只建立一次 store。
 - `useSyncExternalStore` 把 store 接到預覽。第三個參數是伺服器快照，固定為 `EMPTY_DOCUMENT`。
 - 第一個 `useEffect` 是唯一碰 `window.localStorage` 的地方。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。
-- 第二個 `useEffect` 建立 CodeMirror，卸載時 `destroy`。輸入經 `setBody` 寫入 store；store 從外面被 `replace` 時，才把正文寫回編輯器。
+- 第二個 `useEffect` 建立 CodeMirror，卸載時 `destroy`。輸入經 `setBody` 寫入 store；store 從外面被 `replace` 時，才把正文寫回編輯器。格式指令走同一個 transaction。
+- 版面是 `edit`、`split` 或 `preview`，預設 `split`。切換不改 `body`。只預覽時格式按鈕停用，編輯器仍留在 DOM，避免銷毀選區與復原紀錄。
 
 ## 文件模型
 
