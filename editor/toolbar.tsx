@@ -22,14 +22,21 @@ const layouts: { label: string; value: Layout }[] = [
 
 export function Toolbar({
   layout,
+  status,
   onLayout,
   onCommand,
+  onImport,
+  onDownload,
 }: {
   layout: Layout;
+  status: "saved" | "unsaved" | null;
   onLayout: (layout: Layout) => void;
   onCommand: (command: StateCommand) => void;
+  onImport: () => void;
+  onDownload: () => void;
 }) {
   const formatsDisabled = layout === "preview";
+  const filesDisabled = status === null;
 
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-neutral-200 px-2 py-1 dark:border-neutral-800">
@@ -48,7 +55,29 @@ export function Toolbar({
           </button>
         ))}
       </div>
-      <div role="toolbar" aria-label="版面" className="ml-auto flex gap-1">
+      <div className="ml-auto flex flex-wrap items-center gap-1">
+        <span aria-live="polite" className="px-2 text-sm">
+          {status === "saved" ? "已保存" : status === "unsaved" ? "未保存" : ""}
+        </span>
+        <button
+          type="button"
+          className="rounded px-2 py-1 text-sm enabled:hover:bg-neutral-100 disabled:opacity-40 dark:enabled:hover:bg-neutral-800"
+          disabled={filesDisabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onImport}
+        >
+          匯入
+        </button>
+        <button
+          type="button"
+          className="rounded px-2 py-1 text-sm enabled:hover:bg-neutral-100 disabled:opacity-40 dark:enabled:hover:bg-neutral-800"
+          disabled={filesDisabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onDownload}
+        >
+          下載
+        </button>
+        <div role="toolbar" aria-label="版面" className="flex gap-1">
         {layouts.map((item) => (
           <button
             key={item.value}
@@ -61,6 +90,7 @@ export function Toolbar({
             {item.label}
           </button>
         ))}
+      </div>
       </div>
     </div>
   );

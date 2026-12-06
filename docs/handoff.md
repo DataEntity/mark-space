@@ -13,7 +13,7 @@
 
 ## 現況
 
-文件模型、本機還原、預覽管道、CodeMirror、工具列與三種版面已接上。預設是左右分割。自動保存、寫入失敗提示、匯入下載還沒做。
+文件模型、本機還原、預覽管道、CodeMirror、工具列、三種版面、自動保存、寫入失敗提示、匯入與下載已接上。預設是左右分割。`docs/design.md` 實作順序裡的五步都已完成。
 
 - `app/page.tsx` 是 Server Component，只掛 `editor/editor-host.tsx`。Next.js 16 不允許在 Server Component 裡設定 `ssr: false`，所以這個 Client Component 再用 `next/dynamic` 載入 `editor/editor.tsx`。
 - 第一次渲染是空文件。掛載後才讀 `markspace:document:v1`。若那時正文已經有內容，不覆蓋。
@@ -24,7 +24,7 @@
 
 ## 下一件工作
 
-按 `docs/design.md` 的實作順序往下做。下一步是自動保存、失敗提示、匯入與下載。
+`docs/design.md` 實作順序裡的五步都已完成。還沒排期的是多文件、雲端同步，以及分享頁的伺服器渲染。做這些之前先把對應行為寫進 `docs/design.md`。
 
 ## 實作時守住這些邊界
 

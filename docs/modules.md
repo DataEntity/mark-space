@@ -56,8 +56,8 @@ app/layout.tsx
 | 檔案 | 用途 |
 | --- | --- |
 | `editor/editor-host.tsx` | Client Component 入口。把 `ssr: false` 放在這裡，因為 Next.js 16 不允許寫在 Server Component 的 `next/dynamic` 上。 |
-| `editor/editor.tsx` | 工具列、三種版面、CodeMirror 與預覽。持有 `DocumentStore`，掛載後讀儲存。 |
-| `editor/toolbar.tsx` | 格式按鈕與版面按鈕。版面只切換顯示。 |
+| `editor/editor.tsx` | 工具列、三種版面、CodeMirror、預覽、自動保存、匯入與下載。持有 `DocumentStore`，掛載後讀儲存。 |
+| `editor/toolbar.tsx` | 格式按鈕、版面按鈕、已保存／未保存、匯入與下載。版面只切換顯示。 |
 | `editor/commands.ts` | 粗體、斜體、標題、連結、行內程式碼、清單，以及對應快捷鍵。透過 CodeMirror transaction 改選區。 |
 | `editor/commands.test.ts` | 這些指令對選區的文字與游標。 |
 
@@ -65,15 +65,19 @@ app/layout.tsx
 
 - `useState` 在這個元件的生命週期內只建立一次 store。
 - `useSyncExternalStore` 把 store 接到預覽。第三個參數是伺服器快照，固定為 `EMPTY_DOCUMENT`。
-- 第一個 `useEffect` 是唯一碰 `window.localStorage` 的地方。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。
+- 第一個 `useEffect` 在掛載後 `load`。讀取完成前不自動保存。清理函式把 `active` 設為 `false`，避免卸載後還 `replace`。若那時正文已經有內容，不覆蓋。
 - 第二個 `useEffect` 建立 CodeMirror，卸載時 `destroy`。輸入經 `setBody` 寫入 store；store 從外面被 `replace` 時，才把正文寫回編輯器。格式指令走同一個 transaction。
 - 版面是 `edit`、`split` 或 `preview`，預設 `split`。切換不改 `body`。只預覽時格式按鈕停用，編輯器仍留在 DOM，避免銷毀選區與復原紀錄。
+- 讀取完成後，正文與上次成功保存不同就在 500ms 後 `save`。成功才把 `updatedAt` 寫進 store，並顯示已保存。上次成功的正文記在 ref 裡，避免還原後多寫一次。`setItem` 拋錯時維持未保存，正文留在 store。
+- 匯入用檔案選擇器讀文字，再 `setBody`。`id` 不變。相對上次成功保存有修改時先 `confirm`。下載用目前 `body` 產生本機檔案，檔名來自 `title`。
 
 ## 文件模型
 
 | 檔案 | 用途 |
 | --- | --- |
 | `document/document.ts` | `Document` 型別、空文件、`titleFromBody`、`createDocument`、`isDocument`。沒有 React。 |
+| `document/transfer.ts` | `prepareForSave`、`hasUnsavedChanges`、`downloadFilename`、`isMarkdownFile`。沒有 React。 |
+| `document/transfer.test.ts` | 寫入前的文件、未保存判斷、下載檔名、可匯入的檔案。 |
 | `document/store.ts` | `DocumentStore`。保住目前那一份 `Document`，`replace` 時通知訂閱者。 |
 | `document/document.test.ts` | 標題推導與 `createDocument`。 |
 | `document/store.test.ts` | `replace` 會通知訂閱者；取消訂閱後不再通知。 |
@@ -108,7 +112,7 @@ app/layout.tsx
 
 `LocalStorageRepository` 的建構子接收 `Pick<Storage, "getItem" | "setItem">`。瀏覽器傳入 `window.localStorage`。測試傳入自己的物件，所以這層不需要 DOM。
 
-`load` 與 `save` 的分工：`load` 把無法使用的內容變成 `null`；`save` 不吞掉 `setItem` 的例外。畫面還沒有處理寫入失敗，那是後面的自動保存。
+`load` 與 `save` 的分工：`load` 把無法使用的內容變成 `null`；`save` 不吞掉 `setItem` 的例外。編輯器在 `save` 失敗時顯示未保存，並把正文留在 store。
 
 ## 讓這條流跑起來的設定
 
